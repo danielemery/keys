@@ -87,3 +87,44 @@ jobs:
         with:
           files: ./cli/lcov.info
           flags: rust-cli
+
+  # Builds the flake's package and dev shell, so a broken flake (e.g. after a
+  # nixpkgs bump) fails CI. No coverage upload: codecov.yml expects exactly
+  # two.
+  test-nix:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      # Required by cache-nix-action to purge superseded caches.
+      actions: write
+
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+
+      - name: Restore and save Nix store
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'cli/Cargo.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          purge: true
+          purge-prefixes: nix-${{ runner.os }}-
+          purge-created: 0
+          purge-last-accessed: P1D
+          purge-primary-key: never
+
+      # Runs the test suite inside the nix build sandbox, as consumers'
+      # builds of this package do.
+      - name: Build package
+        run: nix build .#default --print-build-logs
+
+      - name: Build dev shell
+        run: nix develop --command true
+
+      - name: Run Rust tests with coverage in dev shell
+        working-directory: ./cli
+        run: nix develop --command cargo llvm-cov
