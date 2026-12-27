@@ -1,0 +1,6 @@
+# Wait for both coverage uploads (deno-server, rust-cli) before reporting.
+codecov:
+  notify:
+    after_n_builds: 2
+comment:
+  after_n_builds: 2
