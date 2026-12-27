@@ -42,8 +42,12 @@
         let
           pkgs = import nixpkgs { inherit system; };
           # cargo-llvm-cov needs llvm-cov/llvm-profdata from the same LLVM major
-          # version that rustc bundles (currently LLVM 20).
-          llvm = pkgs.llvmPackages_20.llvm;
+          # version that rustc is built against.
+          llvm = pkgs.rustc.llvmPackages.llvm;
+          # Upstream test `issue520` fails in the nix build sandbox.
+          cargo-llvm-cov = pkgs.cargo-llvm-cov.overrideAttrs (old: {
+            checkFlags = (old.checkFlags or [ ]) ++ [ "--skip=issue520" ];
+          });
         in {
           default = pkgs.mkShell {
             nativeBuildInputs = with pkgs; [ bashInteractive pkg-config ];
