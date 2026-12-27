@@ -28,12 +28,17 @@
 
             buildInputs = with pkgs; [
               openssl
+              # The cargo setup hook sets AWS_LC_SYS_USE_SYSTEM=1, so rustls'
+              # aws-lc-rs backend links against the system AWS-LC.
+              aws-lc
             ];
 
-            # `gpg` must be on PATH during the test suite for the PGP import
-            # integration test to run.
             nativeCheckInputs = with pkgs; [
+              # `gpg` must be on PATH for the PGP import integration test.
               gnupg
+              # reqwest fails to build a client without CA certificates, and
+              # the build sandbox has none.
+              cacert
             ];
           };
         });
